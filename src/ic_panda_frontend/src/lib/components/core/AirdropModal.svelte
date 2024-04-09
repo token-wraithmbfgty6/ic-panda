@@ -3,16 +3,12 @@
   import {
     LuckyPoolAPI,
     luckyPoolAPIAsync,
-    type AirdropState,
-    type Captcha
+    type AirdropState
   } from '$lib/canisters/luckypool'
   import IconCheckbox from '$lib/components/icons/IconCheckbox.svelte'
   import IconCircleSpin from '$lib/components/icons/IconCircleSpin.svelte'
-  import IconRefresh from '$lib/components/icons/IconRefresh.svelte'
   import ModalCard from '$lib/components/ui/ModalCard.svelte'
   import TextClipboardButton from '$lib/components/ui/TextClipboardButton.svelte'
-  import { executeReCaptcha } from '$lib/services/recaptcha'
-  import { authStore } from '$lib/stores/auth'
   import { PANDAToken, formatNumber } from '$lib/utils/token'
   import { getToastStore } from '@skeletonlabs/skeleton'
   import { onMount, type SvelteComponent } from 'svelte'
@@ -23,9 +19,7 @@
 
   let submitting = false
   let validating = false
-  let refreshCaptcha = false
-  let captcha: Captcha
-  let captchaCode = ''
+  let cryptogram = ''
   let luckyPoolAPI: LuckyPoolAPI
   let luckyCode = $page.url.searchParams.get('ref') || ''
   let result: AirdropState
@@ -34,26 +28,14 @@
   const toastStore = getToastStore()
   const luckyLink = 'https://panda.fans/?ref='
 
-  async function onRefreshCaptcha() {
-    if (luckyPoolAPI) {
-      refreshCaptcha = true
-      captcha = await luckyPoolAPI.captcha()
-      captchaCode = ''
-      refreshCaptcha = false
-    }
-  }
-
   async function onFormSubmit() {
     submitting = true
     try {
-      const recaptcha = await executeReCaptcha(
-        `Airdrop/${$authStore.identity.getPrincipal().toString().replaceAll('-', '_')}/${captchaCode}`
-      )
       result = await luckyPoolAPI.airdrop({
-        challenge: captcha.challenge,
-        code: captchaCode,
+        challenge: '',
+        code: cryptogram,
         lucky_code: luckyCode != '' ? [luckyCode] : [],
-        recaptcha: [recaptcha]
+        recaptcha: []
       })
     } catch (err: any) {
       submitting = false
@@ -80,7 +62,6 @@
     luckyPoolAPI = await luckyPoolAPIAsync()
     const defaultAirdrop = await luckyPoolAPI.defaultAirdropState()
     defaultClaimable = Number(defaultAirdrop.claimable / PANDAToken.one)
-    await onRefreshCaptcha()
   })
 </script>
 
@@ -93,18 +74,10 @@
       <p class="mt-4">
         <span>
           You have successfully claimed <b
-            >{formatNumber(Number(result.claimable / PANDAToken.one))}</b
-          > PANDA tokens.
-        </span>
-      </p>
-      <p class="mt-4">
-        <span>
-          You can harvest tokens after <b
             >{formatNumber(
-              Number(result.claimed) - Date.now() / (1000 * 3600),
-              1
+              Number(result.claimable) / Number(PANDAToken.one)
             )}</b
-          > hours.
+          > PANDA tokens.
         </span>
       </p>
       <h4 class="h4 mt-4">
@@ -146,37 +119,36 @@
       </li>
     </ol>
     <hr class="!border-t-1 !border-gray/10" />
-    <div class="relative">
-      {#if captcha}
-        <img class="m-auto w-60" src={captcha.img_base64} alt="Captcha" />
-        <button
-          class="btn btn-icon absolute right-3 top-3 hover:*:scale-110 max-md:right-0 {refreshCaptcha
-            ? 'animate-spin'
-            : ''}"
-          on:click={onRefreshCaptcha}
-          disabled={refreshCaptcha}
-        >
-          <IconRefresh />
-        </button>
-      {:else}
-        <div class="placeholder m-auto h-16 w-60 animate-pulse rounded-none" />
-      {/if}
-    </div>
-
     <form class="flex flex-col gap-4" on:input={onFormChange}>
+      <div
+        ><p>
+          Follow the <a
+            title="Follow on Twitter"
+            class="text-panda underline"
+            href="https://twitter.com/ICPandaDAO"
+            target="_blank">ICPanda Twitter</a
+          >
+          and DM us your <b>principal ID</b>, to get the airdrop
+          <b>cryptogram</b> for your.
+        </p>
+        <p>
+          You can only exchange for the cryptogram once. We will not respond to
+          multiple requests from you.
+        </p>
+      </div>
       <div
         class="input-group input-group-divider grid-cols-[auto_1fr_auto] bg-gray/5"
       >
-        <div class="input-group-shim bg-gray/5">Captcha Code</div>
+        <div class="input-group-shim bg-gray/5">Cryptogram</div>
         <input
           class="input rounded-none invalid:input-warning hover:bg-white/90"
           type="text"
-          name="captchaCode"
-          minlength="6"
-          maxlength="6"
-          bind:value={captchaCode}
+          name="cryptogram"
+          minlength="20"
+          maxlength="50"
+          bind:value={cryptogram}
           placeholder="Enter code"
-          disabled={!captcha || submitting}
+          disabled={submitting}
           required
         />
       </div>
