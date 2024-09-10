@@ -5,7 +5,7 @@
   import ModalCard from '$lib/components/ui/ModalCard.svelte'
   import TextArea from '$lib/components/ui/TextAreaAutosize.svelte'
   import { toastRun } from '$lib/stores/toast'
-  import { getModalStore } from '@skeletonlabs/skeleton'
+  import { getModalStore, getToastStore } from '@skeletonlabs/skeleton'
   import { type SvelteComponent } from 'svelte'
   import { type Readable } from 'svelte/store'
 
@@ -15,6 +15,7 @@
   export let myInfo: Readable<UserInfo & ProfileInfo>
   export let onSave: (info: UserInfo & ProfileInfo) => Promise<void>
 
+  const toastStore = getToastStore()
   const modalStore = getModalStore()
 
   let validating = false
@@ -38,7 +39,7 @@
       })
 
       modalStore.close()
-    }).finally(() => {
+    }, toastStore).finally(() => {
       submitting = false
       validating = false
     })
@@ -86,7 +87,7 @@
         bind:value={descriptionInput}
         minHeight="60"
         maxHeight="120"
-        class="rounded-xl border-gray/10 ring-0 invalid:input-warning"
+        class="textarea rounded-xl border-gray/10 bg-white/20 hover:bg-white/90"
         name="descriptionInput"
         disabled={submitting}
         placeholder="User bio..."
