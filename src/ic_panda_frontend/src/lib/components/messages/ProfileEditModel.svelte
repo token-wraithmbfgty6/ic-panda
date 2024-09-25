@@ -8,6 +8,7 @@
   import { getModalStore, getToastStore } from '@skeletonlabs/skeleton'
   import { type SvelteComponent } from 'svelte'
   import { type Readable } from 'svelte/store'
+  import UsernameTransferModel from './UsernameTransferModel.svelte'
 
   // Props
   /** Exposes parent props to this component. */
@@ -28,7 +29,7 @@
     return ''
   }
 
-  async function onSaveHandler() {
+  function onSaveHandler() {
     submitting = true
     toastRun(async (signal: AbortSignal) => {
       await onSave({
@@ -41,6 +42,20 @@
     }, toastStore).finally(() => {
       submitting = false
       validating = false
+    })
+  }
+
+  function onTransferUsernameHandler() {
+    modalStore.close()
+    modalStore.trigger({
+      type: 'component',
+      component: {
+        ref: UsernameTransferModel,
+        props: {
+          myInfo: myInfo,
+          onSave: onSave
+        }
+      }
     })
   }
 
@@ -63,10 +78,18 @@
     on:input|preventDefault|stopPropagation|stopImmediatePropagation={onFormChange}
   >
     <div class="relative">
-      <p class="rounded-xl border-[1px] border-gray/10 px-3 py-2">
-        <span class="text-gray/60">https://panda.fans/</span>
-        <span>{$myInfo.username[0]}</span>
-      </p>
+      <div
+        class="flex flex-row justify-between rounded-xl border-[1px] border-gray/10 px-3 py-2"
+      >
+        <p>
+          <span class="text-gray/60">https://panda.fans/</span>
+          <span>{$myInfo.username[0]}</span>
+        </p>
+        <button
+          class="btn btn-sm p-0 text-gray/60 hover:text-panda"
+          on:click={onTransferUsernameHandler}>Transfer</button
+        >
+      </div>
     </div>
     <div class="relative mt-4">
       <input
