@@ -16,7 +16,7 @@ sha2 = { workspace = true }
 tokio = { workspace = true }
 ic-agent = { workspace = true }
 ic-certification = { workspace = true }
-clap = { version = "=4.5", features = ["derive"] }
+clap = { workspace = true }
 ciborium = { workspace = true }
 num-traits = { workspace = true }
 icrc-ledger-types = { git = "https://github.com/dfinity/ic/", rev = "d19fa446ab35780b2c6d8b82ea32d808cca558d5" }
